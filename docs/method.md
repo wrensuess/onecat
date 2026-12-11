@@ -6,6 +6,13 @@ Each band's rms is 1/√w from its weight map w, times a factor per weight regio
 split of the weights (3 by default). In each region, the factor is the width of a zero-mean Gaussian fitted to the
 negative half of the histogram of the science pixels normalized by 1/√w. Sources are positive, so that half is noise.
 
+The factors, and the smoothed noise σ_k of every template and K_eff below, are measured on source-free sky: a first
+catalog's segments, grown by 8 px, and the caller's star masks are left out, and the measurement is repeated once
+(`source_free_sky`, `CatalogConfig.sky_passes = 2`). Measured on all pixels, the sources count as noise: on
+MINERVA-UDS that overstates σ_k of the broad templates by up to 1.35, halves K_eff and costs about 0.3 mag on
+continuum sources at equal purity. The weight maps alone do not work either: they underpredict the smoothed noise by
+1.05 to 1.64 per band and ignore the noise correlation between bands.
+
 ## Matched stack of one template
 
 A template is the relative flux t_b of an SED in each band b. With all bands on one PSF:

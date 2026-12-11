@@ -21,7 +21,15 @@ from onecat.inject import (
 )
 from onecat.io import read_detection, write_detection
 from onecat.noise import NoiseFactors, noise_factors, rescaled_rms, white_noise
-from onecat.pipeline import CatalogConfig, CatalogRun, aperture_photometry, make_catalog, purity_threshold
+from onecat.pipeline import (
+                           CatalogConfig,
+                           CatalogRun,
+                           aperture_photometry,
+                           make_catalog,
+                           purity_threshold,
+                           sky_from_segmap,
+                           source_free_sky,
+)
 from onecat.purity import calibrate_threshold, faint_false_fraction, negated_snr, purity_table, threshold_for_purity
 from onecat.segment import Segmentation, segment
 from onecat.select import template_selection
@@ -84,8 +92,10 @@ __all__ = [
                            "rescaled_rms",
                            "segment",
                            "shape_templates",
+                           "sky_from_segmap",
                            "smoothed_max",
                            "snr_from_significance",
+                           "source_free_sky",
                            "template_flags",
                            "template_selection",
                            "threshold_for_purity",

@@ -5,10 +5,8 @@ S_k = (kernel * D_k) / sigma_k. The maximum over K templates, S_max, is mapped t
 
     G = Phi^-1(Phi(S_max)^K_eff),
 
-where K_eff, the effective number of independent templates, follows from the template correlations that the weight
-maps set: K_eff = ln(1/2) / ln Phi(median of the maximum of K correlated unit normals). Noise comes from the weight maps
-only (rms = 1/sqrt(wht)): each D_k has unit variance per pixel, so sigma_k = ||K||_2 for every template; no noise is
-measured on the data, whose faint sources would inflate it for broad templates. A catalog threshold t on G
+where K_eff, the effective number of independent templates, is measured from the maximum of the negated S_k (noise,
+plus sources turned negative, whose upper tail is noise): K_eff = ln(1/2) / ln Phi(median). A catalog threshold t on G
 corresponds to the single-template threshold t_flag = Phi^-1(Phi(t)^(1/K_eff)) on each S_k.
 """
 from __future__ import annotations
@@ -47,7 +45,8 @@ def kernel_norm(kernel: np.ndarray) -> float:
 
 
 def effective_templates_weights(weights: np.ndarray, ivar: np.ndarray, n_draws: int = 64, seed: int = 0) -> float:
-    """K_eff from the weight maps alone: the S_k at a pixel are unit normals with correlations set by the template
+    """K_eff from the weight maps alone (not used by DetectionImage, which measures K_eff on the sky; kept for the
+    weight-map noise studies v16 and v17): the S_k at a pixel are unit normals with correlations set by the template
     weights t_k and the band inverse variances (corr(S_k, S_l) = u_k . u_l with u_k = t_k sqrt(ivar) / |t_k sqrt(ivar)|;
     the common smoothing kernel does not change it). Monte Carlo over the given pixels: the median of the maximum,
     then K_eff = ln(1/2) / ln Phi(median).

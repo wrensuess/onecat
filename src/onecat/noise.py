@@ -24,13 +24,17 @@ class NoiseFactors:
     factors: np.ndarray
 
 
-def noise_factors(sci: np.ndarray, wht: np.ndarray, n_regions: int = 3) -> NoiseFactors:
+def noise_factors(sci: np.ndarray, wht: np.ndarray, n_regions: int = 3, sky: np.ndarray | None = None,
+                  min_sky_pixels: int = 1000) -> NoiseFactors:
     """Factors that rescale 1 / sqrt(wht) to the measured pixel noise, per weight region.
 
     Args:
         sci: background-subtracted science image.
         wht: inverse-variance weight image (0 without data).
         n_regions: number of weight regions; fewer if the weights take too few distinct values.
+        sky: optional bool image, True on source-free sky. The weight regions are still set by all pixels with data;
+            each region's factor is measured on its sky pixels only (all its pixels if it has fewer than
+            min_sky_pixels sky pixels).
 
     Returns:
         NoiseFactors with the region thresholds (on the weights) and the factors, lowest weights first.
@@ -50,9 +54,13 @@ def noise_factors(sci: np.ndarray, wht: np.ndarray, n_regions: int = 3) -> Noise
     rms = 1.0 / np.sqrt(w)
     ref = rms.min()
     x = sci[good] * ref / rms                            # noise-normalized to the deepest pixel
+    on_sky = np.ones(len(x), bool) if sky is None else np.asarray(sky, bool)[good]
     factors = []
     for r in range(len(thresholds) + 1):
-        factors.append(_negative_half_sigma(x[region == r]) / ref)
+        sel = (region == r) & on_sky
+        if np.count_nonzero(sel) < min_sky_pixels:
+            sel = region == r
+        factors.append(_negative_half_sigma(x[sel]) / ref)
     return NoiseFactors(thresholds=np.asarray(thresholds, float), factors=np.array(factors))
 
 
