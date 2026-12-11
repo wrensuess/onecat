@@ -17,7 +17,7 @@ import numpy as np
 from astropy.convolution import Gaussian2DKernel
 from astropy.stats import sigma_clipped_stats
 from scipy.ndimage import convolve
-from scipy.special import log_ndtr, ndtri
+from scipy.special import log_ndtr, ndtri, ndtri_exp
 
 
 def gaussian_kernel(fwhm: float = 3.5, size: int | None = None) -> np.ndarray:
@@ -76,29 +76,31 @@ def effective_templates(negated_max: np.ndarray) -> float:
 def gaussianize(smax: np.ndarray, k_eff: float) -> np.ndarray:
     """G = Phi^-1(Phi(S_max)^K_eff), float32; 0 where S_max has no data.
 
-    Computed in float64; where the upper tail underflows (S_max above ~38) the asymptotic form
-    sqrt(S_max^2 - 2 ln K_eff) is used, so G stays finite and monotonic.
+    Computed in float64. The lower half is inverted from the log of the probability (ndtri_exp), which does not
+    underflow, so strongly negative S_max stays negative. Where the upper tail underflows (S_max above ~38) the
+    asymptotic form sqrt(S_max^2 - 2 ln K_eff) is used, so G stays finite and monotonic.
     """
     d = np.where(np.isfinite(smax), np.asarray(smax, np.float64), 0.0)
     logcdf = k_eff * log_ndtr(d)
     low = logcdf < np.log(0.5)
     with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
-        g = np.where(low, ndtri(np.exp(np.minimum(logcdf, 0.0))), -ndtri(-np.expm1(logcdf)))
+        g = np.where(low, ndtri_exp(np.minimum(logcdf, np.log(0.5))), -ndtri(-np.expm1(logcdf)))
         tail = np.sqrt(np.maximum(d ** 2 - 2.0 * np.log(k_eff), 0.0))
-    g = np.where(np.isfinite(g), g, tail)
+    g = np.where(np.isfinite(g), g, tail)                # only the upper tail can be non-finite
     return np.where(np.isfinite(smax), g, 0.0).astype(np.float32)
 
 
 def snr_from_significance(g: np.ndarray | float, k_eff: float) -> np.ndarray:
     """The inverse of gaussianize: S_max = Phi^-1(Phi(G)^(1/K_eff)), the matched-filter S/N of the best template.
 
-    Computed in float64; in the far tail the asymptotic form sqrt(G^2 + 2 ln K_eff) is used.
+    Computed in float64; the lower half from the log of the probability (ndtri_exp), in the far upper tail the
+    asymptotic form sqrt(G^2 + 2 ln K_eff).
     """
     x = np.asarray(g, np.float64)
     logcdf = log_ndtr(x) / k_eff
     low = logcdf < np.log(0.5)
     with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
-        s = np.where(low, ndtri(np.exp(np.minimum(logcdf, 0.0))), -ndtri(-np.expm1(logcdf)))
+        s = np.where(low, ndtri_exp(np.minimum(logcdf, np.log(0.5))), -ndtri(-np.expm1(logcdf)))
         tail = np.sqrt(x ** 2 + 2.0 * np.log(k_eff))
     return np.where(np.isfinite(s), s, tail)
 

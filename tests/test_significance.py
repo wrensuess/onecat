@@ -33,3 +33,14 @@ def test_pure_noise_gives_a_unit_normal_significance():
     assert abs(np.median(g)) < 0.05 and abs(np.std(g) - 1) < 0.1
     assert 0.0005 < np.mean(g > 3.0) < 0.003                       # unit normal: 0.00135
     assert 1.0 < det.k_eff < len(bank) and det.thresh_flag > det.thresh_sigma
+
+
+def test_gaussianize_keeps_the_sign_of_strongly_negative_values():
+    """The negated data turn bright sources into S_max << 0: G must stay negative and monotonic there."""
+    s = np.array([-300.0, -100.0, -40.0, -30.0, -20.0, -10.0, -8.5, -6.0, -3.0, 0.0, 3.0])
+    for k in (1.0, 1.7, 7.9, 14.46, 64.0):
+        g = gaussianize(s, k)
+        assert np.all(np.isfinite(g)) and np.all(np.diff(g) > 0)
+        assert np.all(g[:-2] < 0)
+        back = snr_from_significance(g[2:], k)                    # float32 G: invert where it is well conditioned
+        assert np.allclose(back, s[2:], rtol=1e-4, atol=1e-3)
